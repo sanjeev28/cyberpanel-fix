@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>CyberPanel Snapshot Fix Guide</title>
+<style>
+body {
+    font-family: Arial, sans-serif;
+    background: #0f172a;
+    color: #e2e8f0;
+    margin: 0;
+    padding: 20px;
+}
+h1, h2 {
+    color: #38bdf8;
+}
+.container {
+    max-width: 900px;
+    margin: auto;
+}
+.step {
+    background: #1e293b;
+    padding: 15px;
+    margin-bottom: 15px;
+    border-radius: 10px;
+}
+.code {
+    background: #020617;
+    padding: 10px;
+    border-radius: 6px;
+    font-family: monospace;
+    position: relative;
+}
+button {
+    position: absolute;
+    right: 10px;
+    top: 10px;
+    background: #38bdf8;
+    border: none;
+    padding: 5px 10px;
+    cursor: pointer;
+    border-radius: 5px;
+}
+button:hover {
+    background: #0ea5e9;
+}
+.desc {
+    margin-bottom: 10px;
+    color: #cbd5f5;
+}
+</style>
+</head>
+
+<body>
+<div class="container">
+
+<h1>🚀 CyberPanel Snapshot Fix Guide</h1>
+
+<p>This guide fixes:</p>
+<ul>
+<li>Internal Error (8090)</li>
+<li>apt update DNS error</li>
+<li>Broken CyberPanel after snapshot</li>
+</ul>
+
+---
+
+<h2>🔧 Step 1: Disable Cloud-init Network Override</h2>
+<div class="step">
+<div class="desc">Prevents old snapshot network config from overriding new settings.</div>
+<div class="code">
+<code>echo "network: {config: disabled}" > /etc/cloud/cloud.cfg.d/99-disable-network-config.cfg</code>
+<button onclick="copy(this)">Copy</button>
+</div>
+</div>
+
+---
+
+<h2>🔧 Step 2: Fix Netplan DNS</h2>
+<div class="step">
+<div class="desc">Replace broken DNS with Google & Cloudflare DNS.</div>
+<div class="code">
+<code>nano /etc/netplan/*.yaml</code>
+<button onclick="copy(this)">Copy</button>
+</div>
+
+<p>Edit and set:</p>
+
+<div class="code">
+<code>nameservers:
+  addresses:
+    - 8.8.8.8
+    - 1.1.1.1</code>
+<button onclick="copy(this)">Copy</button>
+</div>
+
+<div class="code">
+<code>netplan apply</code>
+<button onclick="copy(this)">Copy</button>
+</div>
+</div>
+
+---
+
+<h2>🔧 Step 3: Unlock resolv.conf</h2>
+<div class="step">
+<div class="desc">Snapshot locks DNS file → prevents changes.</div>
+
+<div class="code">
+<code>chattr -i /etc/resolv.conf</code>
+<button onclick="copy(this)">Copy</button>
+</div>
+
+<div class="code">
+<code>rm -f /etc/resolv.conf</code>
+<button onclick="copy(this)">Copy</button>
+</div>
+
+</div>
+
+---
+
+<h2>🔧 Step 4: Fix systemd-resolved</h2>
+<div class="step">
+<div class="desc">Re-enable Ubuntu DNS resolver.</div>
+
+<div class="code">
+<code>systemctl unmask systemd-resolved</code>
+<button onclick="copy(this)">Copy</button>
+</div>
+
+<div class="code">
+<code>systemctl enable systemd-resolved</code>
+<button onclick="copy(this)">Copy</button>
+</div>
+
+<div class="code">
+<code>systemctl start systemd-resolved</code>
+<button onclick="copy(this)">Copy</button>
+</div>
+
+</div>
+
+---
+
+<h2>🔧 Step 5: Link DNS correctly</h2>
+<div class="step">
+<div class="desc">Reconnect system DNS to resolver.</div>
+
+<div class="code">
+<code>ln -s /run/systemd/resolve/resolv.conf /etc/resolv.conf</code>
+<button onclick="copy(this)">Copy</button>
+</div>
+
+</div>
+
+---
+
+<h2>🔧 Step 6: Set DNS Servers</h2>
+<div class="step">
+<div class="desc">Configure global DNS settings.</div>
+
+<div class="code">
+<code>nano /etc/systemd/resolved.conf</code>
+<button onclick="copy(this)">Copy</button>
+</div>
+
+<p>Add:</p>
+
+<div class="code">
+<code>DNS=8.8.8.8 1.1.1.1
+FallbackDNS=8.8.4.4 1.0.0.1</code>
+<button onclick="copy(this)">Copy</button>
+</div>
+
+<div class="code">
+<code>systemctl restart systemd-resolved</code>
+<button onclick="copy(this)">Copy</button>
+</div>
+
+</div>
+
+---
+
+<h2>🔧 Step 7: Test DNS</h2>
+<div class="step">
+<div class="desc">Verify DNS is working.</div>
+
+<div class="code">
+<code>ping google.com</code>
+<button onclick="copy(this)">Copy</button>
+</div>
+
+</div>
+
+---
+
+<h2>🔧 Step 8: Fix Package Manager</h2>
+<div class="step">
+<div class="desc">Now apt should work.</div>
+
+<div class="code">
+<code>apt update</code>
+<button onclick="copy(this)">Copy</button>
+</div>
+
+</div>
+
+---
+
+<h2>🔧 Step 9: Repair CyberPanel</h2>
+<div class="step">
+<div class="desc">Fix broken CyberPanel installation.</div>
+
+<div class="code">
+<code>sh <(curl https://cyberpanel.net/install.sh)</code>
+<button onclick="copy(this)">Copy</button>
+</div>
+
+</div>
+
+---
+
+<h2>✅ Final Result</h2>
+<ul>
+<li>DNS Fixed</li>
+<li>apt working</li>
+<li>CyberPanel working</li>
+<li>No Internal Error</li>
+</ul>
+
+</div>
+
+<script>
+function copy(btn) {
+    let code = btn.parentElement.querySelector("code").innerText;
+    navigator.clipboard.writeText(code);
+    btn.innerText = "Copied!";
+    setTimeout(() => btn.innerText = "Copy", 2000);
+}
+</script>
+
+</body>
+</html>
